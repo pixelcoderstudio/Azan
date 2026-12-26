@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Islamic Azan & Prayer Alarm Clock</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        arabic: ['Amiri', 'serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            950: '#022c22',
+                            900: '#064e3b',
+                            800: '#065f46',
+                            700: '#047857',
+                        },
+                        gold: {
+                            400: '#facc15',
+                            500: '#eab308',
+                            600: '#ca8a04',
+                            300: '#fde047',
+                        }
+                    },
+                    backgroundImage: {
+                        'islamic-pattern': "radial-gradient(circle at 50% 50%, rgba(6, 78, 59, 0.4) 0%, rgba(2, 44, 34, 0.9) 100%)",
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Styles & Glassmorphism Effects */
+        .glass-panel {
+            background: rgba(6, 78, 59, 0.25);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(234, 179, 8, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .gold-gradient-text {
+            background: linear-gradient(135deg, #fde047 0%, #eab308 50%, #ca8a04 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .gold-border-glow {
+            box-shadow: 0 0 15px rgba(234, 179, 8, 0.25);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(2, 44, 34, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #047857;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ca8a04;
+        }
+        @keyframes pulse-gold {
+            0%, 100% { transform: scale(1); opacity: 1; filter: drop-shadow(0 0 10px rgba(234, 179, 8, 0.6)); }
+            50% { transform: scale(1.08); opacity: 0.85; filter: drop-shadow(0 0 25px rgba(234, 179, 8, 0.9)); }
+        }
+        .animate-pulse-gold {
+            animation: pulse-gold 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="h-full bg-slate-950 text-slate-100 flex flex-col font-sans relative overflow-x-hidden islamic-pattern">
+
+    <!-- Top Notification Banner for Audio Permission -->
+    <div id="audioUnlockBanner" class="bg-amber-600/90 text-amber-950 font-medium px-4 py-2.5 text-center text-sm flex items-center justify-between gap-3 shadow-lg backdrop-blur-md border-b border-amber-400/30">
+        <div class="flex items-center gap-2 justify-center w-full">
+            <i class="fa-solid fa-volume-high text-lg animate-bounce"></i>
+            <span>Click anywhere or press <strong>"Enable Azan Audio"</strong> to ensure alarms play sounds correctly on your browser.</span>
+        </div>
+        <button id="enableAudioBtn" class="bg-amber-950 text-amber-300 hover:bg-slate-900 px-3 py-1 rounded-lg text-xs font-semibold tracking-wider transition-all border border-amber-400/40">
+            ENABLE AUDIO
+        </button>
+    </div>
+
+    <!-- Main Container -->
+    <div class="flex-1 max-w-5xl mx-auto w-full p-4 md:p-6 flex flex-col gap-6">
+
+        <!-- Header Bar -->
+        <header class="flex flex-col sm:flex-row items-center justify-between gap-4 glass-panel p-4 sm:p-6 rounded-3xl">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-800 to-emerald-600 flex items-center justify-center border border-gold-500/40 shadow-lg">
+                    <i class="fa-solid fa-[#00ff88] fa-mosque text-2xl text-gold-400"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-wide gold-gradient-text">Al-Moazin Alarm</h1>
+                    <p class="text-xs text-emerald-300/80 font-arabic">الْمُؤَذِّنُ - Islamic Azan & Prayer Clock</p>
+                </div>
+            </div>
+
+            <!-- Quick Action Test sound -->
+            <button id="testAudioBtn" class="flex items-center gap-2 bg-emerald-900/60 hover:bg-emerald-800/80 text-emerald-200 border border-emerald-500/30 px-4 py-2 rounded-xl text-sm font-medium transition-all shadow-md active:scale-95">
+                <i class="fa-solid fa-circle-play text-gold-400"></i>
+                <span>Test Azan Audio</span>
+            </button>
+        </header>
+
+        <!-- Main Display: Clock & Date Card -->
+        <div class="glass-panel p-6 sm:p-10 rounded-3xl text-center relative overflow-hidden flex flex-col items-center justify-center min-h-[220px]">
+            <!-- Decorative Islamic Ornament Background -->
+            <div class="absolute -top-10 -right-10 text-emerald-800/20 text-9xl pointer-events-none font-arabic">ﷲ</div>
+            <div class="absolute -bottom-10 -left-10 text-emerald-800/20 text-9xl pointer-events-none font-arabic">ﷺ</div>
+
+            <!-- Live Digital Clock -->
+            <div id="liveClock" class="text-4xl sm:text-6xl md:text-7xl font-bold tracking-wider font-mono text-white drop-shadow-md my-2">
+                00:00:00 <span class="text-lg sm:text-2xl font-sans text-gold-400 font-semibold">AM</span>
+            </div>
+
+            <!-- Gregorian & Hijri Dates -->
+            <div class="flex flex-wrap items-center justify-center gap-3 mt-2 text-sm sm:text-base text-emerald-200">
+                <span id="gregorianDate" class="bg-emerald-950/60 px-3.5 py-1 rounded-full border border-emerald-800/50">
+                    <i class="fa-regular fa-calendar-days text-gold-400 mr-2"></i>Loading Gregorian Date...
+                </span>
+                <span id="hijriDate" class="bg-emerald-950/60 px-3.5 py-1 rounded-full border border-gold-500/30 text-gold-300 font-arabic">
+                    <i class="fa-solid fa-moon text-gold-400 mr-2"></i>Loading Hijri Date...
+                </span>
+            </div>
+        </div>
+
+        <!-- Layout Grid: Set Alarm + Alarms List -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Form: Create New Alarm (5 cols) -->
+            <section class="lg:col-span-5 glass-panel p-5 sm:p-6 rounded-3xl flex flex-col gap-4">
+                <h2 class="text-lg font-semibold text-emerald-200 flex items-center gap-2 border-b border-emerald-800/60 pb-3">
+                    <i class="fa-solid fa-clock-rotate-left text-gold-400"></i> Set New Alarm
+                </h2>
+
+                <form id="alarmForm" class="flex flex-col gap-4">
+                    <!-- Time Picker Input -->
+                    <div>
+                        <label class="block text-xs font-medium text-emerald-300 mb-1">Alarm Time (24-Hour)</label>
+                        <input type="time" id="alarmTimeInput" required 
+                            class="w-full bg-slate-900/80 border border-emerald-700/60 rounded-xl px-4 py-2.5 text-xl font-mono text-gold-300 focus:outline-none focus:border-gold-400 focus:ring-1 focus:ring-gold-400 transition-all">
+                    </div>
+
+                    <!-- Prayer/Label Selection -->
+                    <div>
+                        <label class="block text-xs font-medium text-emerald-300 mb-1">Prayer / Label</label>
+                        <select id="alarmLabelSelect" 
+                            class="w-full bg-slate-900/80 border border-emerald-700/60 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-gold-400 transition-all">
+                            <option value="Fajr 🌅">Fajr 🌅 (صلاة الفجر)</option>
+                            <option value="Dhuhr ☀️">Dhuhr ☀️ (صلاة الظهر)</option>
+                            <option value="Asr 🌤️">Asr 🌤️ (صلاة العصر)</option>
+                            <option value="Maghrib 🌇">Maghrib 🌇 (صلاة المغرب)</option>
+                            <option value="Isha 🌙">Isha 🌙 (صلاة العشاء)</option>
+                            <option value="Tahajjud ✨">Tahajjud ✨ (صلاة التهجد)</option>
+                            <option value="Custom Alarm 🔔">Custom Alarm 🔔</option>
+                        </select>
+                    </div>
+
+                    <!-- Custom Label Input (shown if Custom Alarm chosen) -->
+                    <div id="customLabelContainer" class="hidden">
+                        <label class="block text-xs font-medium text-emerald-300 mb-1">Custom Title</label>
+                        <input type="text" id="customLabelInput" placeholder="e.g. Recite Surah Kahf"
+                            class="w-full bg-slate-900/80 border border-emerald-700/60 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-gold-400">
+                    </div>
+
+                    <!-- Sound Reciter Selector -->
+                    <div>
+                        <label class="block text-xs font-medium text-emerald-300 mb-1">Azan / Ringtone</label>
+                        <select id="alarmSoundSelect" 
+                            class="w-full bg-slate-900/80 border border-emerald-700/60 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-gold-400 transition-all">
+                            <option value="makkah">📌 Makkah Al-Mukarramah Azan</option>
+                            <option value="madinah">📌 Madinah Al-Munawwarah Azan</option>
+                            <option value="alafasy">📌 Mishary Rashid Alafasy Azan</option>
+                            <option value="beep">🔔 Standard Soft Beep Sound</option>
+                        </select>
+                    </div>
+
+                    <!-- Options: Repeat Daily -->
+                    <div class="flex items-center justify-between bg-slate-900/40 p-3 rounded-xl border border-emerald-800/40">
+                        <span class="text-xs text-emerald-200">Repeat Everyday</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="repeatCheckbox" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                        </label>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" 
+                        class="w-full bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-slate-950 font-bold py-3 px-4 rounded-xl shadow-lg transition-all transform active:scale-98 flex items-center justify-center gap-2 mt-2">
+                        <i class="fa-solid fa-plus-circle text-lg"></i>
+                        <span>Add Alarm</span>
+                    </button>
+                </form>
+
+                <!-- Quick Preset Timers -->
+                <div class="mt-2 border-t border-emerald-800/60 pt-3">
+                    <span class="text-xs font-medium text-emerald-400 block mb-2">Quick Timers:</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="setQuickTimer(5)" class="bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/50 text-xs py-1.5 rounded-lg text-emerald-200 transition-all">+5 Mins</button>
+                        <button onclick="setQuickTimer(10)" class="bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/50 text-xs py-1.5 rounded-lg text-emerald-200 transition-all">+10 Mins</button>
+                        <button onclick="setQuickTimer(30)" class="bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/50 text-xs py-1.5 rounded-lg text-emerald-200 transition-all">+30 Mins</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- List: Active Alarms (7 cols) -->
+            <section class="lg:col-span-7 glass-panel p-5 sm:p-6 rounded-3xl flex flex-col">
+                <div class="flex items-center justify-between border-b border-emerald-800/60 pb-3 mb-4">
+                    <h2 class="text-lg font-semibold text-emerald-200 flex items-center gap-2">
+                        <i class="fa-solid fa-bell text-gold-400"></i> Scheduled Alarms
+                    </h2>
+                    <span id="alarmCountBadge" class="bg-emerald-900/80 text-gold-300 text-xs px-2.5 py-1 rounded-full border border-gold-500/20 font-mono">
+                        0 Active
+                    </span>
+                </div>
+
+                <!-- Scrollable Alarm Items Container -->
+                <div id="alarmsList" class="flex-1 space-y-3 max-h-[380px] overflow-y-auto pr-1">
+                    <!-- Empty State Placeholder -->
+                    <div id="emptyAlarmsState" class="text-center py-12 text-slate-400 flex flex-col items-center justify-center gap-3">
+                        <i class="fa-solid fa-bed text-4xl text-emerald-800/60"></i>
+                        <p class="text-sm">No alarms set yet. Create your prayer or custom alarm on the left!</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center text-xs text-emerald-400/60 py-2">
+            Al-Moazin Islamic Alarm Clock • May your prayers be accepted 🤲
+        </footer>
+    </div>
+
+    <!-- Ringing Modal / Overlay -->
+    <div id="ringingModal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-xl flex items-center justify-center p-4 hidden">
+        <div class="glass-panel border-gold-500/50 max-w-md w-full rounded-3xl p-6 sm:p-8 text-center flex flex-col items-center gap-6 shadow-2xl relative">
+            
+            <!-- Pulsing Mosque/Crescent Icon -->
+            <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-emerald-800 to-emerald-600 border-2 border-gold-400 flex items-center justify-center animate-pulse-gold shadow-2xl">
+                <i class="fa-solid fa-kaaba text-4xl text-gold-300"></i>
+            </div>
+
+            <div>
+                <span class="inline-block px-3 py-1 bg-emerald-900/80 text-gold-300 rounded-full text-xs font-semibold mb-2 tracking-wider border border-gold-500/30">
+                    AZAN ALARM TIME
+                </span>
+                <h2 id="ringingLabel" class="text-2xl sm:text-3xl font-bold text-white mb-1">Fajr Prayer</h2>
+                <p id="ringingTime" class="text-xl font-mono text-gold-400">05:30 AM</p>
+            </div>
+
+            <p class="text-sm text-emerald-200/80 italic font-arabic text-lg">
+                حي على الصلاة • حي على الفلاح
+                <br>
+                <span class="text-xs font-sans not-italic text-emerald-300/70">"Hayya 'alas-Salah • Hayya 'alal-Falah"</span>
+            </p>
+
+            <!-- Ringing Actions -->
+            <div class="w-full flex flex-col sm:flex-row gap-3 mt-2">
+                <button id="snoozeBtn" class="flex-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-medium py-3 rounded-xl transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-clock"></i> Snooze (5m)
+                </button>
+                <button id="dismissBtn" class="flex-1 bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-bold py-3 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check"></i> Stop Azan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-40 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Audio Elements & Script Logic -->
+    <script>
+        // Sound URLs for Azans (Public CDNs with fallbacks)
+       const AZAN_AUDIO_SOURCES = {
+    makkah: "./azan.mp3",
+    madinah: "./azan.mp3",
+    alafasy: "./azan.mp3",
+    beep: ""
+};
+
+        // Global State Variables
+        let alarms = JSON.parse(localStorage.getItem('islamic_alarms_data')) || [];
+        let audioContext = null;
+        let activeAudioElement = null;
+        let activeBeepOscillator = null;
+        let activeRingingAlarmId = null;
+
+        // DOM Elements
+        const liveClockEl = document.getElementById('liveClock');
+        const gregorianDateEl = document.getElementById('gregorianDate');
+        const hijriDateEl = document.getElementById('hijriDate');
+        const alarmForm = document.getElementById('alarmForm');
+        const alarmTimeInput = document.getElementById('alarmTimeInput');
+        const alarmLabelSelect = document.getElementById('alarmLabelSelect');
+        const customLabelContainer = document.getElementById('customLabelContainer');
+        const customLabelInput = document.getElementById('customLabelInput');
+        const alarmSoundSelect = document.getElementById('alarmSoundSelect');
+        const repeatCheckbox = document.getElementById('repeatCheckbox');
+        const alarmsListEl = document.getElementById('alarmsList');
+        const emptyAlarmsState = document.getElementById('emptyAlarmsState');
+        const alarmCountBadge = document.getElementById('alarmCountBadge');
+        const ringingModal = document.getElementById('ringingModal');
+        const ringingLabel = document.getElementById('ringingLabel');
+        const ringingTime = document.getElementById('ringingTime');
+        const dismissBtn = document.getElementById('dismissBtn');
+        const snoozeBtn = document.getElementById('snoozeBtn');
+        const testAudioBtn = document.getElementById('testAudioBtn');
+        const audioUnlockBanner = document.getElementById('audioUnlockBanner');
+        const enableAudioBtn = document.getElementById('enableAudioBtn');
+
+        // Initialize Audio Context for synthetic fallback beep
+        function initAudioContext() {
+            if (!audioContext) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    audioContext = new AudioCtx();
+                }
+            }
+            if (audioContext && audioContext.state === 'suspended') {
+                audioContext.resume();
+            }           if (audioUnlockBanner) {
+                audioUnlockBanner.style.display = 'none';
+            }
+        }   // Add Listeners to unlock audio context on user interaction
+        document.body.addEventListener('click', initAudioContext, { once: true });
+        enableAudioBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            initAudioContext();
+            showToast("Azan Audio Enabled Successfully!", "success");
+        });
+
+        // Toggle Custom Label Input visibility
+        alarmLabelSelect.addEventListener('change', (e) => {
+            if (e.target.value.includes('Custom Alarm')) {
+                customLabelContainer.classList.remove('hidden');
+            } else {
+                customLabelContainer.classList.add('hidden');
+            }
+        });
+
+        // Format 24-hour time to 12-hour AM/PM string
+        function formatTime12H(hours, minutes, seconds = null) {
+            const period = hours >= 12 ? 'PM' : 'AM';
+            const h12 = hours % 12 || 12;
+            const mStr = String(minutes).padStart(2, '0');
+            if (seconds !== null) {
+                const sStr = String(seconds).padStart(2, '0');
+                return { timeStr: `${String(h12).padStart(2, '0')}:${mStr}:${sStr}`, period };
+            }
+            return `${String(h12).padStart(2, '0')}:${mStr} ${period}`;
+        }
+
+        // Update Clock & Check Alarms every second
+        function updateClock() {
+            const now = new Date();
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+
+            const { timeStr, period } = formatTime12H(hours, minutes, seconds);
+            liveClockEl.innerHTML = `${timeStr} <span class="text-lg sm:text-2xl font-sans text-gold-400 font-semibold">${period}</span>`;
+
+            // Check Alarms
+            const currentHHMM = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+            if (seconds === 0) { // Check right on minute start
+                checkAlarms(currentHHMM);
+            }
+        }
+
+        // Gregorian & Hijri Date Calculation
+        function updateDates() {
+            const now = new Date();
+            
+            // Gregorian Date
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            gregorianDateEl.innerHTML = `<i class="fa-regular fa-calendar-days text-gold-400 mr-2"></i>${now.toLocaleDateString('en-US', options)}`;
+
+            // Estimated Islamic Hijri Date Calculation
+            try {
+                const hijriFormatter = new Intl.DateTimeFormat('en-TN-u-ca-islamic-uma', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                });
+                hijriDateEl.innerHTML = `<i class="fa-solid fa-moon text-gold-400 mr-2"></i>${hijriFormatter.format(now)}`;
+            } catch (err) {
+                // Fallback basic text if Intl Islamic calendar not supported
+                hijriDateEl.innerHTML = `<i class="fa-solid fa-moon text-gold-400 mr-2"></i>Hijri 1448 AH`;
+            }
+        }
+
+        // Add New Alarm
+        alarmForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            initAudioContext();
+
+            const timeValue = alarmTimeInput.value;
+            if (!timeValue) return;
+
+            let label = alarmLabelSelect.value;
+            if (label.includes('Custom Alarm')) {
+                const customVal = customLabelInput.value.trim();
+                label = customVal !== "" ? `${customVal} 🔔` : "Custom Alarm 🔔";
+            }
+
+            const soundKey = alarmSoundSelect.value;
+            const isRepeat = repeatCheckbox.checked;
+
+            const newAlarm = {
+                id: Date.now().toString(),
+                time: timeValue, // "HH:MM"
+                label: label,
+                sound: soundKey,
+                repeat: isRepeat,
+                active: true
+            };
+
+            alarms.push(newAlarm);
+            saveAlarms();
+            renderAlarms();
+
+            showToast(`Alarm set for ${formatTime12H(...timeValue.split(':'))}`, 'success');
+            alarmForm.reset();
+            customLabelContainer.classList.add('hidden');
+        });
+
+        // Quick Preset Timer Generator (+5, +10, +30 min)
+        window.setQuickTimer = function(minutesToAdd) {
+            initAudioContext();
+            const now = new Date();
+            now.setMinutes(now.getMinutes() + minutesToAdd);
+            
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+
+            const newAlarm = {
+                id: Date.now().toString(),
+                time: `${hh}:${mm}`,
+                label: `Quick ${minutesToAdd}m Alarm ⏱️`,
+                sound: 'makkah',
+                repeat: false,
+                active: true
+            };
+
+            alarms.push(newAlarm);
+            saveAlarms();
+            renderAlarms();
+            showToast(`Quick alarm set for ${formatTime12H(hh, mm)}`, 'success');
+        };
+
+        // Render Scheduled Alarms
+        function renderAlarms() {
+            alarmsListEl.innerHTML = '';
+
+            if (alarms.length === 0) {
+                emptyAlarmsState.style.display = 'flex';
+                alarmCountBadge.textContent = "0 Active";
+                return;
+            }
+
+            emptyAlarmsState.style.display = 'none';
+            const activeCount = alarms.filter(a => a.active).length;
+            alarmCountBadge.textContent = `${activeCount} Active`;
+
+            // Sort alarms by time
+            alarms.sort((a, b) => a.time.localeCompare(b.time));
+
+            alarms.forEach(alarm => {
+                const [hh, mm] = alarm.time.split(':');
+                const formattedTime = formatTime12H(hh, mm);
+
+                const card = document.createElement('div');
+                card.className = `glass-card rounded-2xl p-4 flex items-center justify-between border transition-all ${
+                    alarm.active ? 'border-emerald-500/30 bg-slate-900/70' : 'border-slate-800 opacity-60'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl ${alarm.active ? 'bg-emerald-900/80 text-gold-400 border border-gold-500/30' : 'bg-slate-800 text-slate-500'} flex items-center justify-center">
+                            <i class="fa-solid fa-mosque"></i>
+                        </div>
+                        <div>
+                            <div class="text-xl font-bold font-mono ${alarm.active ? 'text-white' : 'text-slate-400'}">
+                                ${formattedTime}
+                            </div>
+                            <div class="text-xs text-emerald-300/80 flex items-center gap-2">
+                                <span>${alarm.label}</span>
+                                ${alarm.repeat ? '<span class="text-[10px] bg-emerald-950 px-1.5 py-0.5 rounded border border-emerald-800/40 text-emerald-400">Daily</span>' : ''}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <!-- Toggle Active -->
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" onchange="toggleAlarm('${alarm.id}')" ${alarm.active ? 'checked' : ''} class="sr-only peer">
+                            <div class="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                        </label>
+
+                        <!-- Delete Button -->
+                        <button onclick="deleteAlarm('${alarm.id}')" class="text-slate-400 hover:text-red-400 p-2 rounded-lg hover:bg-slate-800/80 transition-all">
+                            <i class="fa-solid fa-trash-can text-sm"></i>
+                        </button>
+                    </div>
+                `;
+
+                alarmsListEl.appendChild(card);
+            });
+        }
+
+        // Toggle Alarm Active State
+        window.toggleAlarm = function(id) {
+            alarms = alarms.map(a => a.id === id ? { ...a, active: !a.active } : a);
+            saveAlarms();
+            renderAlarms();
+        };
+
+        // Delete Alarm
+        window.deleteAlarm = function(id) {
+            alarms = alarms.filter(a => a.id !== id);
+            saveAlarms();
+            renderAlarms();
+            showToast("Alarm removed", "info");
+        };
+
+        // Check Triggering Alarms
+        function checkAlarms(currentHHMM) {
+            alarms.forEach(alarm => {
+                if (alarm.active && alarm.time === currentHHMM) {
+                    triggerAlarm(alarm);
+
+                    // If not daily repeat, deactivate alarm
+                    if (!alarm.repeat) {
+                        alarm.active = false;
+                        saveAlarms();
+                        renderAlarms();
+                    }
+                }
+            });
+        }
+
+        // Trigger Azan Alarm
+        function triggerAlarm(alarm) {
+            activeRingingAlarmId = alarm.id;
+
+            const [hh, mm] = alarm.time.split(':');
+            ringingLabel.textContent = alarm.label;
+            ringingTime.textContent = formatTime12H(hh, mm);
+
+            // Display Ringing Modal
+            ringingModal.classList.remove('hidden');
+
+            // Play Selected Sound
+            playAzanSound(alarm.sound);
+        }
+
+        // Play Sound Logic (HTML Audio + Web Audio API Fallback)
+        function playAzanSound(soundKey) {
+            stopAudio(); // Stop any previous playback
+
+            const soundUrl = AZAN_AUDIO_SOURCES[soundKey];
+
+            if (soundUrl) {
+                activeAudioElement = new Audio(soundUrl);
+                
+                // Attempt audio playback
+                const playPromise = activeAudioElement.play();
+
+                if (playPromise !== undefined) {
+                    playPromise.catch(err => {
+                        console.warn("Audio MP3 playback blocked/failed. Using synthetic Beep tone fallback:", err);
+                        playBeepFallback();
+                    });
+                }
+            } else {
+                playBeepFallback();
+            }
+        }
+
+        // Web Audio API Synthetic Beep Fallback
+        function playBeepFallback() {
+            initAudioContext();
+            if (!audioContext) return;
+
+            try {
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, audioContext.currentTime); // D5 Note
+                
+                // Pulsing volume for alert tone
+                gain.gain.setValueAtTime(0.3, audioContext.currentTime);
+
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+
+                osc.start();
+                activeBeepOscillator = osc;
+            } catch (e) {
+                console.error("Web Audio Beep Error:", e);
+            }
+        }
+
+        // Stop All Sound
+        function stopAudio() {
+            if (activeAudioElement) {
+                activeAudioElement.pause();
+                activeAudioElement.currentTime = 0;
+                activeAudioElement = null;
+            }
+            if (activeBeepOscillator) {
+                try {
+                    activeBeepOscillator.stop();
+                    activeBeepOscillator.disconnect();
+                } catch(e) {}
+                activeBeepOscillator = null;
+            }
+        }
+
+        // Dismiss Alarm Button Handler
+        dismissBtn.addEventListener('click', () => {
+            stopAudio();
+            ringingModal.classList.add('hidden');
+            showToast("Azan stopped", "info");
+        });
+
+        // Snooze Button Handler (Add +5 mins alarm)
+        snoozeBtn.addEventListener('click', () => {
+            stopAudio();
+            ringingModal.classList.add('hidden');
+
+            const now = new Date();
+            now.setMinutes(now.getMinutes() + 5);
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+
+            const snoozedAlarm = {
+                id: Date.now().toString(),
+                time: `${hh}:${mm}`,
+                label: `[Snoozed] ${ringingLabel.textContent}`,
+                sound: 'makkah',
+                repeat: false,
+                active: true
+            };
+
+            alarms.push(snoozedAlarm);
+            saveAlarms();
+            renderAlarms();
+
+            showToast("Alarm snoozed for 5 minutes", "info");
+        });
+
+        // Test Sound Button Handler
+        let testingAudio = false;
+        testAudioBtn.addEventListener('click', () => {
+            initAudioContext();
+            if (!testingAudio) {
+                playAzanSound('makkah');
+                testAudioBtn.innerHTML = `<i class="fa-solid fa-circle-stop text-red-400"></i> Stop Audio Test`;
+                testAudioBtn.classList.add('border-gold-400');
+                testingAudio = true;
+                showToast("Testing Makkah Azan...", "info");
+            } else {
+                stopAudio();
+                testAudioBtn.innerHTML = `<i class="fa-solid fa-circle-play text-gold-400"></i> Test Azan Audio`;
+                testAudioBtn.classList.remove('border-gold-400');
+                testingAudio = false;
+            }
+        });
+
+        // Save to LocalStorage
+        function saveAlarms() {
+            localStorage.setItem('islamic_alarms_data', JSON.stringify(alarms));
+        }
+
+        // Toast Notification System
+        function showToast(message, type = 'info') {
+            const toastContainer = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+
+            const bgClass = type === 'success' 
+                ? 'bg-emerald-900 border-emerald-500 text-emerald-100' 
+                : 'bg-slate-900 border-gold-500 text-gold-200';
+
+            toast.className = `pointer-events-auto flex items-center gap-2 border px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-medium transform transition-all duration-300 translate-y-5 opacity-0 ${bgClass}`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-info text-gold-400"></i> ${message}`;
+
+            toastContainer.appendChild(toast);
+
+            // Animate in
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-5', 'opacity-0');
+            });
+
+            // Remove after 3.5 seconds
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Initialize Application
+        function initApp() {
+            updateClock();
+            updateDates();
+            renderAlarms();
+
+            // Run updates continuously
+            setInterval(updateClock, 1000);
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
